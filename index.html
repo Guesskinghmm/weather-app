@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Weather & Location Map App</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: #f0f4f8;
+            color: #333;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .app-container {
+            background: #ffffff;
+            width: 100%;
+            max-width: 900px;
+            border-radius: 12px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+            padding: 24px;
+        }
+
+        header {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            margin-bottom: 24px;
+            border-bottom: 1px solid #e2e8f0;
+            padding-bottom: 16px;
+        }
+
+        h1 {
+            font-size: 1.8rem;
+            color: #1e293b;
+        }
+
+        .search-box {
+            display: flex;
+            gap: 8px;
+        }
+
+        #location-input {
+            flex: 1;
+            padding: 12px 16px;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            font-size: 1rem;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        #location-input:focus {
+            border-color: #3b82f6;
+        }
+
+        #search-btn {
+            padding: 12px 24px;
+            background-color: #3b82f6;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        #search-btn:hover {
+            background-color: #2563eb;
+        }
+
+        .dashboard-content {
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+
+        .weather-card, .map-card {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 20px;
+        }
+
+        .loader {
+            text-align: center;
+            font-style: italic;
+            color: #64748b;
+            padding: 40px 0;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .location-header h2 {
+            font-size: 1.4rem;
+            color: #0f172a;
+        }
+
+        .location-header p {
+            font-size: 0.9rem;
+            color: #64748b;
+            margin-top: 4px;
+        }
+
+        .main-info {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            margin: 20px 0;
+        }
+
+        #weather-icon {
+            width: 64px;
+            height: 64px;
+        }
+
+        .temp-container {
+            display: flex;
+            flex-direction: column;
+        }
+
+        #temperature {
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: #0f172a;
+        }
+
+        .unit {
+            font-size: 1.5rem;
+            vertical-align: super;
+        }
+
+        #condition-text {
+            font-size: 1rem;
+            color: #475569;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 16px;
+            margin-top: 20px;
+        }
+
+        .stat-item {
+            background: white;
+            border: 1px solid #e2e8f0;
+            padding: 12px;
+            border-radius: 6px;
+            text-align: center;
+        }
+
+        .stat-label {
+            display: block;
+            font-size: 0.85rem;
+            color: #64748b;
+            margin-bottom: 4px;
+        }
+
+        .stat-value {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: #1e293b;
+        }
+
+        .map-card h3 {
+            font-size: 1.1rem;
+            color: #1e293b;
+            margin-bottom: 12px;
+        }
+
+        .map-container {
+            position: relative;
+            width: 100%;
+            height: 350px;
+            border-radius: 6px;
+            overflow: hidden;
+            border: 1px solid #cbd5e1;
+        }
+
+        #map-frame {
+            width: 100%;
+            height: 100%;
+            border: none;
+        }
+
+        @media (min-width: 768px) {
+            .dashboard-content {
+                flex-direction: row;
+            }
+            .weather-card, .map-card {
+                flex: 1;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <header>
+            <h1>Weather Dashboard</h1>
+            <div class="search-box">
+                <input type="text" id="location-input" placeholder="Enter city or country..." value="London">
+                <button id="search-btn">Search</button>
+            </div>
+        </header>
+
+        <main class="dashboard-content">
+            <section class="weather-card" id="weather-card">
+                <div class="loader" id="loader">Loading weather data...</div>
+                <div class="weather-details hidden" id="weather-details">
+                    <div class="location-header">
+                        <h2 id="location-name">London, United Kingdom</h2>
+                        <p id="local-time">Local Time: --</p>
+                    </div>
+                    <div class="main-info">
+                        <img id="weather-icon" src="" alt="Weather Icon">
+                        <div class="temp-container">
+                            <span id="temperature">--</span><span class="unit">°C</span>
+                            <p id="condition-text">Partly Cloudy</p>
+                        </div>
+                    </div>
+                    <div class="stats-grid">
+                        <div class="stat-item">
+                            <span class="stat-label">Feels Like</span>
+                            <span class="stat-value" id="feels-like">--°C</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label">Humidity</span>
+                            <span class="stat-value" id="humidity">--%</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label">Wind Speed</span>
+                            <span class="stat-value" id="wind-speed">-- km/h</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label">Air Quality (PM2.5)</span>
+                            <span class="stat-value" id="aqi-value">-- µg/m³</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="map-card">
+                <h3>Location Map</h3>
+                <div class="map-container">
+                    <iframe id="map-frame" src="" allowfullscreen="" loading="lazy"></iframe>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script>
+        const apiKey = "25a9beaf63a644f4b5b205950261406";
+        const searchBtn = document.getElementById("search-btn");
+        const locationInput = document.getElementById("location-input");
+
+        const loader = document.getElementById("loader");
+        const weatherDetails = document.getElementById("weather-details");
+
+        // UI Elements to update
+        const locationName = document.getElementById("location-name");
+        const localTime = document.getElementById("local-time");
+        const weatherIcon = document.getElementById("weather-icon");
+        const temperature = document.getElementById("temperature");
+        const conditionText = document.getElementById("condition-text");
+        const feelsLike = document.getElementById("feels-like");
+        const humidity = document.getElementById("humidity");
+        const windSpeed = document.getElementById("wind-speed");
+        const aqiValue = document.getElementById("aqi-value");
+        const mapFrame = document.getElementById("map-frame");
+
+        async function fetchWeather(query) {
+            // Show loader, hide old data
+            loader.classList.remove("hidden");
+            weatherDetails.classList.add("hidden");
+
+            const url = `https://api.weatherapi.com/v1/current.json?key=${apiKey}&q=${encodeURIComponent(query)}&aqi=yes`;
+
+            try {
+                const response = await fetch(url);
+                if (!response.ok) {
+                    throw new Error("Location not found or API error occurred.");
+                }
+                const data = await response.json();
+                updateUI(data);
+            } catch (error) {
+                alert(error.message);
+                loader.classList.remove("hidden");
+                loader.textContent = "Failed to load weather data. Please try another location.";
+            }
+        }
+
+        function updateUI(data) {
+            // Extract properties from payload
+            const loc = data.location;
+            const current = data.current;
+
+            // Update Text Elements
+            locationName.textContent = `${loc.name}, ${loc.country}`;
+            localTime.textContent = `Local Time: ${loc.localtime}`;
+            temperature.textContent = Math.round(current.temp_c);
+            conditionText.textContent = current.condition.text;
+            
+            // Update Icons (handling relative protocol string safely)
+            weatherIcon.src = current.condition.icon.startsWith("http") 
+                ? current.condition.icon 
+                : `https:${current.condition.icon}`;
+            
+            // Update Grid Statistics
+            feelsLike.textContent = `${Math.round(current.feelslike_c)}°C`;
+            humidity.textContent = `${current.humidity}%`;
+            windSpeed.textContent = `${current.wind_kph} km/h`;
+            
+            // Update Air Quality metric (PM2.5)
+            if (current.air_quality && current.air_quality.pm2_5) {
+                aqiValue.textContent = `${Math.round(current.air_quality.pm2_5)} µg/m³`;
+            } else {
+                aqiValue.textContent = "N/A";
+            }
+
+            // Dynamic Map Update using OpenStreetMap Embed
+            const lat = loc.lat;
+            const lon = loc.lon;
+            const delta = 0.05; // Zoom bounding box factor
+            
+            const minLon = lon - delta;
+            const minLat = lat - delta;
+            const maxLon = lon + delta;
+            const maxLat = lat + delta;
+
+            // Generate OpenStreetMap iframe source embedded view with marker
+            mapFrame.src = `https://www.openstreetmap.org/export/embed.html?bbox=${minLon}%2C${minLat}%2C${maxLon}%2C${maxLat}&layer=mapnik&marker=${lat}%2C${lon}`;
+
+            // Switch view states
+            loader.classList.add("hidden");
+            weatherDetails.classList.remove("hidden");
+        }
+
+        // Event Listeners
+        searchBtn.addEventListener("click", () => {
+            const query = locationInput.value.trim();
+            if (query) fetchWeather(query);
+        });
+
+        locationInput.addEventListener("keypress", (e) => {
+            if (e.key === "Enter") {
+                const query = locationInput.value.trim();
+                if (query) fetchWeather(query);
+            }
+        });
+
+        // Initial load on page startup
+        window.addEventListener("DOMContentLoaded", () => {
+            fetchWeather("London");
+        });
+    </script>
+</body>
+</html>
